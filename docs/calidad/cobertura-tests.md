@@ -121,6 +121,7 @@ Tras las jornadas de aseguramiento de calidad (Semanas 5 a 7) y la implementaci�
 - **SonarCloud Analysis (`.github/workflows/sonarcloud.yml`):**
   - Quality Gate configurado con umbral mínimo de 80% en código nuevo.
   - Métricas de confiabilidad: 0 Bugs, 0 Vulnerabilidades de seguridad, duplicación < 2%.
+  - Requiere el secreto `SONAR_TOKEN` en **Settings > Secrets and variables > Actions**. En PRs desde forks, SonarCloud se omite porque GitHub no expone secretos a esos workflows.
 - **Prueba de Humo en Producción (`scripts/smoke-test.sh`):**
   - Ejecutada exitosamente el **21 de noviembre de 2026** contra los dominios en la nube:
     - Backend: `https://bookyhome-api.onrender.com` (HTTP 200)

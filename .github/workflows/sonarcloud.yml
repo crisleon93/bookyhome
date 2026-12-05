@@ -33,6 +33,27 @@ jobs:
         with:
           fetch-depth: 0  # Historial completo para métricas y git blame
 
+      - name: Comprobar disponibilidad de SONAR_TOKEN
+        id: sonar-token
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validar configuración de SonarCloud
+        if: ${{ steps.sonar-token.outputs.available != 'true' && !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork) }}
+        run: |
+          echo "::error::Falta el secreto SONAR_TOKEN. Configúralo en Settings > Secrets and variables > Actions."
+          exit 1
+
+      - name: Informar omisión de SonarCloud en PR de fork
+        if: ${{ steps.sonar-token.outputs.available != 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
+        run: echo "::warning::SONAR_TOKEN no está disponible en PRs de forks; se omitirá el análisis de SonarCloud."
+
       # ── Instalar Node.js para poder generar cobertura del frontend ──────────
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -90,7 +111,8 @@ jobs:
 
       # ── Análisis SonarCloud ─────────────────────────────────────────────────
       - name: SonarCloud Scan
-        uses: SonarSource/sonarcloud-github-action@master
+        if: steps.sonar-token.outputs.available == 'true'
+        uses: SonarSource/sonarqube-scan-action@v5.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # Proporcionado automáticamente por GitHub
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}     # Configurado manualmente en Settings > Secrets
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
